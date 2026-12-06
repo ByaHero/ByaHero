@@ -19,7 +19,14 @@ use App\Http\Controllers\AppVersionController;
 Route::get('/health', function () {
     try {
         \Illuminate\Support\Facades\DB::select('SELECT 1');
-        foreach (['users', 'busses', 'bus_operations', 'sessions', 'cache'] as $table) {
+        $requiredTables = ['users', 'busses', 'bus_operations'];
+        if (config('session.driver') === 'database') {
+            $requiredTables[] = config('session.table', 'sessions');
+        }
+        if (config('cache.default') === 'database') {
+            $requiredTables[] = config('cache.stores.database.table', 'cache');
+        }
+        foreach ($requiredTables as $table) {
             if (!\Illuminate\Support\Facades\Schema::hasTable($table)) {
                 return response()->json(['ready' => false], 503);
             }
